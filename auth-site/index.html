@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Autorização</title>
+    <style>
+        :root {
+            color-scheme: dark;
+            --bg: #08090b;
+            --panel: #111318;
+            --panel-soft: #171a21;
+            --line: #2a2f3a;
+            --text: #f4f5f7;
+            --muted: #a3a8b3;
+            --muted-2: #727987;
+            --success: #d7ff73;
+            --danger: #ff6464;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            display: grid;
+            place-items: center;
+            background:
+                radial-gradient(circle at 20% 15%, rgba(255,255,255,0.08), transparent 30%),
+                radial-gradient(circle at 80% 85%, rgba(255,255,255,0.05), transparent 28%),
+                var(--bg);
+            color: var(--text);
+            font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+            padding: 24px;
+        }
+
+        .card {
+            width: min(480px, 100%);
+            border: 1px solid var(--line);
+            background: linear-gradient(180deg, var(--panel), #0d0f14);
+            box-shadow: 0 24px 80px rgba(0,0,0,0.55);
+            padding: 28px;
+        }
+
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            border: 1px solid var(--line);
+            background: var(--panel-soft);
+            color: var(--muted);
+            padding: 8px 10px;
+            font-size: 12px;
+            font-weight: 800;
+            letter-spacing: .08em;
+            text-transform: uppercase;
+        }
+
+        h1 {
+            margin: 22px 0 10px;
+            font-size: clamp(32px, 7vw, 48px);
+            line-height: 0.95;
+            letter-spacing: -0.06em;
+            font-weight: 900;
+        }
+
+        p {
+            margin: 0;
+            color: var(--muted);
+            font-size: 15px;
+            line-height: 1.7;
+            font-weight: 650;
+        }
+
+        .details {
+            margin: 24px 0;
+            border: 1px solid var(--line);
+            background: rgba(255,255,255,0.025);
+            padding: 16px;
+            display: grid;
+            gap: 10px;
+        }
+
+        .details span {
+            color: var(--muted-2);
+            font-size: 13px;
+            font-weight: 800;
+        }
+
+        .actions {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-top: 22px;
+        }
+
+        button, a.button {
+            border: 1px solid var(--line);
+            background: #f1f2f4;
+            color: #08090b;
+            padding: 14px 16px;
+            text-align: center;
+            text-decoration: none;
+            font-size: 13px;
+            font-weight: 900;
+            letter-spacing: .04em;
+            text-transform: uppercase;
+            cursor: pointer;
+            border-radius: 0;
+            transition: transform .15s ease, background .15s ease, border-color .15s ease;
+        }
+
+        button:hover, a.button:hover {
+            transform: translateY(-1px);
+            background: #ffffff;
+        }
+
+        button.secondary {
+            background: transparent;
+            color: var(--text);
+        }
+
+        button.secondary:hover {
+            border-color: #565d6c;
+            background: #151821;
+        }
+
+        .success {
+            color: var(--success);
+        }
+
+        .danger {
+            color: var(--danger);
+        }
+
+        .hidden {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <main class="card">
+        <div class="badge" id="badge">OAuth2</div>
+
+        <section id="pending">
+            <h1>Confirmar autorização</h1>
+            <p>Antes de liberar sua autenticação, confirme se você deseja autorizar o app no servidor.</p>
+
+            <div class="details">
+                <span>O app poderá confirmar sua identidade.</span>
+                <span>O app poderá ler seu email autorizado pelo Discord.</span>
+                <span>O app poderá adicionar sua conta a servidores permitidos.</span>
+            </div>
+
+            <div class="actions">
+                <a class="button" id="authorize">AUTORIZAR</a>
+                <button class="secondary" id="cancel" type="button">CANCELAR</button>
+            </div>
+        </section>
+
+        <section id="landing" class="hidden">
+            <h1>Site pronto</h1>
+            <p>Abra a autenticação pelo botão do Discord. Assim esta página recebe o código OAuth e mostra as opções de AUTORIZAR ou CANCELAR.</p>
+        </section>
+
+        <section id="success" class="hidden">
+            <h1 class="success">Autorizado</h1>
+            <p>Sua autenticação foi concluída. Você já pode fechar esta página.</p>
+        </section>
+
+        <section id="cancelled" class="hidden">
+            <h1>Cancelado</h1>
+            <p>Nada foi liberado. Você pode fechar esta página ou voltar ao Discord.</p>
+        </section>
+
+        <section id="error" class="hidden">
+            <h1 class="danger">Falha</h1>
+            <p>Não foi possível concluir a autorização. Volte ao Discord e tente novamente.</p>
+        </section>
+    </main>
+
+    <script>
+        const params = new URLSearchParams(window.location.search);
+        const code = params.get("code");
+        const apiBase = params.get("api") || window.location.origin;
+        const sections = ["pending", "landing", "success", "cancelled", "error"];
+
+        function show(id) {
+            for (const section of sections) {
+                document.getElementById(section).classList.toggle("hidden", section !== id);
+            }
+        }
+
+        if (params.get("success")) {
+            document.getElementById("badge").textContent = "Concluído";
+            show("success");
+        } else if (params.get("cancelled")) {
+            document.getElementById("badge").textContent = "Cancelado";
+            show("cancelled");
+        } else if (params.get("error")) {
+            document.getElementById("badge").textContent = "Erro";
+            show("error");
+        } else if (!code) {
+            document.getElementById("badge").textContent = "Pronto";
+            show("landing");
+        } else {
+            const confirmURL = new URL("/auth/confirm", apiBase);
+            confirmURL.searchParams.set("code", code);
+
+            document.getElementById("authorize").href = confirmURL.toString();
+            document.getElementById("cancel").addEventListener("click", () => {
+                const cancelledURL = new URL(window.location.href);
+                cancelledURL.searchParams.delete("code");
+                cancelledURL.searchParams.set("cancelled", "1");
+                history.replaceState(null, "", cancelledURL.toString());
+                document.getElementById("badge").textContent = "Cancelado";
+                show("cancelled");
+            });
+        }
+    </script>
+</body>
+</html>
